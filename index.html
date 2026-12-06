@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Edulixa 360 | Strategy Quest Game</title>
+
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          brand: {
+            dark: '#082f2a',
+            primary: '#0b5f52',
+            teal: '#174a43',
+            coral: '#f0442f',
+            gold: '#f59e0b',
+            mint: '#f4f9f7',
+            ink: '#17332f',
+            line: 'rgba(11,95,82,0.15)'
+          }
+        },
+        fontFamily: {
+          sans: ['Inter', 'Segoe UI', 'sans-serif']
+        }
+      }
+    }
+  }
+</script>
+
+<style>
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 15px rgba(240, 68, 47, 0.4); }
+    50% { box-shadow: 0 0 30px rgba(240, 68, 47, 0.8); }
+  }
+  @keyframes floatAnim {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.85); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes trophyBounce {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-12px) scale(1.1); }
+  }
+  .animate-glow { animation: pulseGlow 2s infinite; }
+  .animate-float { animation: floatAnim 3s ease-in-out infinite; }
+  .animate-pop { animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+  .animate-trophy { animation: trophyBounce 1.5s ease-in-out infinite; }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: #f1f5f9; }
+  ::-webkit-scrollbar-thumb { background: #0b5f52; border-radius: 4px; }
+
+  /* Particle canvas overlay */
+  #particleCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    pointer-events: none;
+    z-index: 9999;
+  }
+</style>
+</head>
+<body class="bg-gradient-to-b from-slate-50 to-emerald-50/40 text-brand-ink min-h-screen flex flex-col font-sans antialiased selection:bg-brand-coral selection:text-white">
+
+<!-- Canvas for Celebration Particles -->
+<canvas id="particleCanvas"></canvas>
+
+<header class="bg-gradient-to-r from-brand-dark via-brand-primary to-brand-teal text-white border-b-4 border-brand-coral shadow-lg relative overflow-hidden">
+  <div class="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+  <div class="max-w-6xl mx-auto px-4 py-4 sm:py-6 flex flex-wrap items-center justify-between gap-4 relative z-10">
+    
+    <div class="flex items-center gap-3">
+      <div class="bg-white rounded-2xl p-2.5 sm:p-3 shadow-md flex items-center justify-center transform hover:scale-105 transition-transform">
+        <span class="text-2xl sm:text-3xl">🎓</span>
+      </div>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-black tracking-tight flex items-center gap-2">
+          Edulixa 360 <span class="bg-brand-coral text-xs uppercase px-2 py-0.5 rounded-full font-bold">Quest</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-emerald-100/90 font-medium" id="headerTagline">
+          The Interactive Strategy Master Challenge
+        </p>
+      </div>
+    </div>
+
+    <!-- Right Controls: Audio Toggle, Language Switch & XP Level -->
+    <div class="flex items-center gap-3">
+      <!-- Audio Toggle -->
+      <button id="soundToggleBtn" onclick="toggleSound()" class="bg-white/15 hover:bg-white/25 text-white p-2.5 rounded-xl border border-white/20 backdrop-blur transition flex items-center justify-center text-lg" title="Toggle Sound">
+        🔊
+      </button>
+
+      <!-- Language Toggle Button -->
+      <button id="langToggleBtn" onclick="toggleLanguage()" class="bg-white/15 hover:bg-white/25 text-white px-4 py-2 rounded-xl text-sm font-extrabold border border-white/20 backdrop-blur transition shadow-sm">
+        العربية
+      </button>
+
+      <!-- Player Level Badge -->
+      <div class="bg-emerald-950/60 border border-emerald-400/30 rounded-xl px-3 py-1.5 flex items-center gap-2">
+        <span class="text-xl">🏆</span>
+        <div>
+          <div class="text-[10px] uppercase font-bold text-emerald-300 tracking-wider" id="levelTitle">Level 1</div>
+          <div class="text-xs font-black text-amber-300" id="levelName">Novice Teacher</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</header>
+
+<section class="max-w-6xl mx-auto w-full px-4 -mt-4 relative z-20">
+  <div class="bg-white/95 backdrop-blur border border-brand-line shadow-xl rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 text-sm font-bold">
+    
+    <div class="flex items-center gap-4 sm:gap-6">
+      <div class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
+        <span class="text-lg">⭐</span>
+        <span class="text-gray-500 font-semibold" id="labelScore">Score:</span>
+        <span class="text-brand-primary text-base font-black" id="hudScore">0</span>
+      </div>
+
+      <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
+        <span class="text-lg">🔥</span>
+        <span class="text-gray-500 font-semibold" id="labelStreak">Streak:</span>
+        <span class="text-amber-600 text-base font-black" id="hudStreak">0x</span>
+      </div>
+
+      <div class="flex items-center gap-2 bg-teal-50 border border-teal-200 px-3 py-1.5 rounded-xl">
+        <span class="text-lg">🎯</span>
+        <span class="text-gray-500 font-semibold" id="labelProgress">Progress:</span>
+        <span class="text-brand-primary text-base font-black" id="hudProgress">0 / 0</span>
+      </div>
+    </div>
+
+    <!-- XP Bar -->
+    <div class="flex-1 max-w-xs min-w-[180px] hidden md:block">
+      <div class="flex justify-between text-xs text-gray-500 mb-1 font-semibold">
+        <span id="labelXpProgress">XP Progress</span>
+        <span id="hudXpText">0 / 100 XP</span>
+      </div>
+      <div class="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
+        <div id="hudXpBar" class="bg-gradient-to-r from-amber-400 to-brand-coral h-full w-0 transition-all duration-500"></div>
+      </div>
+    </div>
+
+    <button onclick="resetCurrentGame()" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-xl transition flex items-center gap-1.5 font-bold">
+      🔄 <span id="labelReset">Reset Round</span>
+    </button>
+  </div>
+</section>
+
+<main class="max-w-6xl mx-auto w-full px-4 my-6 flex-1 flex flex-col gap-6">
+
+  <!-- Mode Navigation Grid -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" id="modeNavGrid">
+    <button onclick="selectMode('speed')" id="tab-speed" class="modeTab active bg-white border-2 border-brand-primary text-brand-primary p-3 rounded-2xl shadow-sm hover:shadow-md transition flex flex-col items-center text-center gap-1.5">
+      <span class="text-2xl animate-float">🧩</span>
+      <span class="font-extrabold text-sm" data-i18n="m1Title">Strategy Match</span>
+      <span class="text-[11px] text-gray-500 leading-tight font-medium" data-i18n="m1Sub">Untimed Match</span>
+    </button>
+
+    <button onclick="selectMode('sort')" id="tab-sort" class="modeTab bg-white border-2 border-gray-200 text-gray-600 p-3 rounded-2xl shadow-sm hover:shadow-md transition flex flex-col items-center text-center gap-1.5">
+      <span class="text-2xl">🗂️</span>
+      <span class="font-extrabold text-sm" data-i18n="m2Title">Category Match</span>
+      <span class="text-[11px] text-gray-500 leading-tight font-medium" data-i18n="m2Sub">Sorting Challenge</span>
+    </button>
+
+    <button onclick="selectMode('scenario')" id="tab-scenario" class="modeTab bg-white border-2 border-gray-200 text-gray-600 p-3 rounded-2xl shadow-sm hover:shadow-md transition flex flex-col items-center text-center gap-1.5">
+      <span class="text-2xl">🎭</span>
+      <span class="font-extrabold text-sm" data-i18n="m3Title">Classroom Cases</span>
+      <span class="text-[11px] text-gray-500 leading-tight font-medium" data-i18n="m3Sub">Simulations</span>
+    </button>
+
+    <button onclick="selectMode('planner')" id="tab-planner" class="modeTab bg-white border-2 border-gray-200 text-gray-600 p-3 rounded-2xl shadow-sm hover:shadow-md transition flex flex-col items-center text-center gap-1.5">
+      <span class="text-2xl">📋</span>
+      <span class="font-extrabold text-sm" data-i18n="m4Title">Lesson Planner</span>
+      <span class="text-[11px] text-gray-500 leading-tight font-medium" data-i18n="m4Sub">Step Sequence</span>
+    </button>
+
+    <button onclick="selectMode('deck')" id="tab-deck" class="modeTab bg-white border-2 border-gray-200 text-gray-600 p-3 rounded-2xl shadow-sm hover:shadow-md transition flex flex-col items-center text-center gap-1.5 col-span-2 sm:col-span-1">
+      <span class="text-2xl">📚</span>
+      <span class="font-extrabold text-sm" data-i18n="m5Title">Strategy Deck</span>
+      <span class="text-[11px] text-gray-500 leading-tight font-medium" data-i18n="m5Sub">Study Hub</span>
+    </button>
+  </div>
+
+  <div class="bg-white border border-brand-line shadow-xl rounded-3xl p-4 sm:p-8 min-h-[440px] flex flex-col justify-center relative overflow-hidden" id="mainArena">
+    <!-- Game Content Loaded Dynamically Here -->
+  </div>
+
+  <!-- Badges / Achievements Panel -->
+  <div class="bg-white/80 border border-brand-line rounded-2xl p-4 shadow-sm">
+    <h3 class="text-sm font-extrabold text-brand-dark mb-3 flex items-center gap-2">
+      <span>🎖️</span> <span id="labelBadgesTitle">Unlocked Achievements</span>
+    </h3>
+    <div class="flex flex-wrap gap-3" id="badgesList">
+      <!-- Injected via JS -->
+    </div>
+  </div>
+
+</main>
+
+<footer class="mt-auto bg-brand-dark text-emerald-100/80 py-6 border-t-4 border-brand-coral">
+  <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-semibold">
+    <div class="flex items-center gap-2">
+      <span class="bg-white/10 px-2.5 py-1 rounded-lg text-white font-bold">Edulixa 360</span>
+      <span id="footerTagline">Immersive Learning for Lifelong Success</span>
+    </div>
+    <div class="text-center sm:text-right text-emerald-200/60" id="footerSub">
+      Designed for active classroom reflection & teacher professional development.
+    </div>
+  </div>
+</footer>
+
+<script>
+
+// Web Audio Synthesizer for Chimes & Victory Fanfare
+let audioCtx = null;
+let soundEnabled = true;
+
+function initAudio() {
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (AudioContext) audioCtx = new AudioContext();
+  }
+}
+
+function playSound(type) {
+  if (!soundEnabled) return;
+  initAudio();
+  if (!audioCtx) return;
+
+  try {
+    const now = audioCtx.currentTime;
+
+    if (type === 'correct') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now); // C5
+      osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.1); // E5
+      osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.2); // G5
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    } else if (type === 'wrong') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now); // A3
+      osc.frequency.exponentialRampToValueAtTime(146.83, now + 0.25); // D3
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    } else if (type === 'click') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(400, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } else if (type === 'victory') {
+      // Fanfare sequence
+      const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+        gain.gain.setValueAtTime(0.25, now + idx * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.4);
+        osc.start(now + idx * 0.12);
+        osc.stop(now + idx * 0.12 + 0.4);
+      });
+    }
+  } catch (e) {
+    console.log("Audio playback error", e);
+  }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById('soundToggleBtn');
+  btn.textContent = soundEnabled ? '🔊' : '🔇';
+}
+
+const strategyData = {
+  teaching: [
+    {
+      id: "t1", icon: "💬",
+      en: {
+        title: "Think–Pair–Share",
+        desc: "Students think alone, discuss with a partner, then share with the class. Use it to increase participation and give every learner rehearsal time before speaking."
+      },
+      ar: {
+        title: "فكّر–ناقش مع زميل–شارك",
+        desc: "يفكر الطالب أولاً بمفرده، ثم يناقش مع زميل، ثم يشارك مع الصف. استخدمها لزيادة المشاركة ومنح الجميع وقتاً للتفكير قبل التحدث."
+      }
+    },
+    {
+      id: "t2", icon: "🧩",
+      en: {
+        title: "Jigsaw",
+        desc: "Each learner becomes an 'expert' on one part of the content, then teaches it to a new group. Use it for reading, research, or dividing a complex topic into manageable pieces."
+      },
+      ar: {
+        title: "التعلّم التعاوني جيغسو",
+        desc: "يصبح كل طالب خبيراً في جزء من المحتوى ثم يعلّمه لمجموعة جديدة. مناسبة للقراءة والبحث وتقسيم الموضوعات المعقدة إلى أجزاء واضحة."
+      }
+    },
+    {
+      id: "t3", icon: "🔤",
+      en: {
+        title: "Vocabulary Triads",
+        desc: "Students connect three related words by explaining the relationship among them. Use it to deepen vocabulary meaning, categorisation, and precise academic language."
+      },
+      ar: {
+        title: "ثلاثيات المفردات",
+        desc: "يربط الطلاب بين ثلاث كلمات مرتبطة ويشرحون العلاقة بينها. استخدمها لتعميق معنى المفردات والتصنيف واستخدام اللغة الأكاديمية بدقة."
+      }
+    },
+    {
+      id: "t4", icon: "👥",
+      en: {
+        title: "Peer Teaching",
+        desc: "Students explain a concept, process, or answer to classmates in their own words. Use it after modelling to strengthen understanding and reveal misconceptions quickly."
+      },
+      ar: {
+        title: "تدريس الأقران",
+        desc: "يشرح الطلاب مفهوماً أو إجراءً لزملائهم بكلماتهم الخاصة. استخدمها بعد النمذجة لتثبيت الفهم وكشف التصورات الخاطئة بسرعة."
+      }
+    },
+    {
+      id: "t5", icon: "🔄",
+      en: {
+        title: "Station Rotation",
+        desc: "Students rotate through short task stations with different modes, skills, or levels of challenge. Use it for differentiation, blended learning, and keeping practice active."
+      },
+      ar: {
+        title: "التناوب بين المحطات",
+        desc: "يتنقل الطلاب بين محطات قصيرة تتضمن أنشطة أو مهارات ومستويات تحدٍ مختلفة. مناسبة للتمايز والتعلم المدمج والحفاظ على نشاط الطلاب."
+      }
+    },
+    {
+      id: "t6", icon: "🖼️",
+      en: {
+        title: "Gallery Walk",
+        desc: "Groups move around the room to review posters, answers, examples, or products. Use it to compare ideas, collect peer feedback, and turn student work into learning material."
+      },
+      ar: {
+        title: "جولة المعرض",
+        desc: "تتحرك المجموعات لمراجعة ملصقات أو إجابات أو منتجات زملائهم. استخدمها للمقارنة وتبادل التغذية الراجعة وتحويل أعمال الطلاب إلى مادة للتعلم."
+      }
+    },
+    {
+      id: "t7", icon: "🎭",
+      en: {
+        title: "Role Play",
+        desc: "Students act out a scenario using target language, concepts, or perspectives. Use it for authentic speaking, empathy, decision-making, and real-world application."
+      },
+      ar: {
+        title: "لعب الأدوار",
+        desc: "يمثل الطلاب مواقف تستخدم اللغة أو المفاهيم أو وجهات النظر المستهدفة. مناسبة للتحدث الواقعي وبناء التعاطف واتخاذ القرار والتطبيق العملي."
+      }
+    },
+    {
+      id: "t8", icon: "🔁",
+      en: {
+        title: "Reciprocal Teaching",
+        desc: "Students take turns predicting, questioning, clarifying, and summarising a text. Use it to teach active reading and gradually transfer comprehension control to learners."
+      },
+      ar: {
+        title: "التدريس التبادلي",
+        desc: "يتبادل الطلاب أدوار التنبؤ وطرح الأسئلة والتوضيح والتلخيص. استخدمها لتعليم القراءة النشطة ونقل مسؤولية الفهم تدريجياً إلى المتعلم."
+      }
+    }
+  ],
+  thinking: [
+    {
+      id: "v1", icon: "👁️",
+      en: {
+        title: "See–Think–Wonder",
+        desc: "Students state what they observe, what they think it means, and what they wonder. Use it with images, texts, objects, or videos to build curiosity and evidence-based inference."
+      },
+      ar: {
+        title: "أرى–أفكر–أتساءل",
+        desc: "يذكر الطلاب ما يرونه، وما يعتقدون أنه يعنيه، وما يتساءلون عنه. استخدمها مع الصور والنصوص والفيديو لبناء الفضول والاستدلال القائم على الدليل."
+      }
+    },
+    {
+      id: "v2", icon: "🌉",
+      en: {
+        title: "3–2–1 Bridge",
+        desc: "Students record 3 ideas, 2 questions, and 1 analogy before and after learning, then connect the two. Use it to make changes in understanding visible and activate prior knowledge."
+      },
+      ar: {
+        title: "جسر 3–2–1",
+        desc: "يسجل الطلاب 3 أفكار وسؤالين وتشبيهاً واحداً قبل التعلم وبعده ثم يقارنون بينهما. تكشف تطور الفهم وتفعّل المعرفة السابقة."
+      }
+    },
+    {
+      id: "v3", icon: "⚖️",
+      en: {
+        title: "Claim–Evidence–Reasoning (CER)",
+        desc: "Students make a claim, support it with evidence, and explain why the evidence proves the claim. Use it for analytical writing, science, reading responses, and argumentation."
+      },
+      ar: {
+        title: "ادعاء–دليل–تعليل (CER)",
+        desc: "يقدم الطلاب ادعاءً ويدعمونه بدليل ثم يشرحون لماذا يثبت الدليل صحة الادعاء. مناسبة للكتابة التحليلية والقراءة والعلوم والحجاج."
+      }
+    },
+    {
+      id: "v4", icon: "🎩",
+      en: {
+        title: "Six Thinking Hats",
+        desc: "Students examine one issue from six thinking modes such as facts, feelings, risks, benefits, creativity, and control. Use it to structure discussion and prevent one-sided thinking."
+      },
+      ar: {
+        title: "قبعات التفكير الست",
+        desc: "يفحص الطلاب القضية من ست زوايا مثل الحقائق والمشاعر والمخاطر والفوائد والإبداع والتنظيم. تساعد على تنظيم النقاش وتجنب التفكير أحادي الجانب."
+      }
+    },
+    {
+      id: "v5", icon: "❓",
+      en: {
+        title: "Question Formulation Technique (QFT)",
+        desc: "Students generate many questions, improve them, and prioritise the most useful ones. Use it to shift learners from answering teacher questions to driving inquiry themselves."
+      },
+      ar: {
+        title: "تقنية صياغة الأسئلة (QFT)",
+        desc: "ينتج الطلاب عدداً كبيراً من الأسئلة ثم يحسنونها ويرتبون أولوياتها. تنقلهم من مجرد الإجابة عن أسئلة المعلم إلى قيادة الاستقصاء بأنفسهم."
+      }
+    },
+    {
+      id: "v6", icon: "➕",
+      en: {
+        title: "PMI — Plus, Minus, Interesting",
+        desc: "Students consider positives, negatives, and interesting possibilities before judging an idea. Use it for balanced evaluation, decisions, and discussion of controversial topics."
+      },
+      ar: {
+        title: "PMI — إيجابي، سلبي، مثير للاهتمام",
+        desc: "ينظر الطلاب إلى الإيجابيات والسلبيات والجوانب المثيرة للاهتمام قبل الحكم على الفكرة. مناسبة للتقييم المتوازن واتخاذ القرار ومناقشة القضايا الجدلية."
+      }
+    },
+    {
+      id: "v7", icon: "🗣️",
+      en: {
+        title: "Socratic Questioning",
+        desc: "The teacher or students probe assumptions, evidence, viewpoints, consequences, and alternatives. Use it to deepen reasoning instead of accepting first answers at face value."
+      },
+      ar: {
+        title: "التساؤل السقراطي",
+        desc: "يفحص المعلم أو الطلاب الافتراضات والأدلة ووجهات النظر والنتائج والبدائل. استخدمه لتعميق التفكير وعدم الاكتفاء بالإجابة الأولى."
+      }
+    },
+    {
+      id: "v8", icon: "🪞",
+      en: {
+        title: "Metacognitive Self‑Reflection",
+        desc: "Students reflect on what they learned, how they learned it, and what they will change next time. Use it for closure, goal setting, and building independent learning habits."
+      },
+      ar: {
+        title: "التأمل ما وراء المعرفي",
+        desc: "يتأمل الطلاب ماذا تعلموا وكيف تعلموه وما الذي سيغيرونه لاحقاً. استخدمه للغلق وتحديد الأهداف وبناء عادات التعلم المستقل."
+      }
+    }
+  ]
+};
+
+const scenarioData = [
+  {
+    en: {
+      title: "Classroom Challenge #1: Differentiated Skill Stations",
+      situation: "Ms. Sarah notices her 5th-grade students have varying reading levels. Some need vocabulary support, others need quiet reading, and a third group needs comprehension extension.",
+      question: "Which strategy is best suited to structure this lesson so students experience multiple tailored activities?",
+      correctId: "t5",
+      options: ["t5", "t3", "v2", "t7"]
+    },
+    ar: {
+      title: "تحدي صفي #1: محطات مهارية متمايزة",
+      situation: "تلاحظ المعلمة سارة أن طلاّبها يمتلكون مستويات قراءة متفاوتة. بعضهم يحتاج دعم للمفردات، وبعضهم قراءة صامتة، وآخرون يحتاجون إلى أنشطة استيعاب متقدمة.",
+      question: "ما هي الاستراتيجية الأنسب لتنظيم هذا الدرس بحيث يمر الطلاب بأنشطة متنوعة تناسب احتياجاتهم؟",
+      correctId: "t5",
+      options: ["t5", "t3", "v2", "t7"]
+    }
+  },
+  {
+    en: {
+      title: "Classroom Challenge #2: Analyzing Visual Primary Sources",
+      situation: "Mr. Ahmed introduces a historic photograph of an ancient city to kick off a new Social Studies unit and wants to spark natural student curiosity.",
+      question: "Which Visible Thinking routine encourages students to state neutral observations, form interpretations, and ask inquiry questions?",
+      correctId: "v1",
+      options: ["v1", "v3", "t1", "v6"]
+    },
+    ar: {
+      title: "تحدي صفي #2: تحليل المصادر البصرية الأولية",
+      situation: "يقدم الأستاذ أحمد صورة تاريخية لمدينة أثرية لبدء وحدة الدراسات الاجتماعية، ويريد إثارة فضول الطلاب الطبيعي واستكشاف استنتاجاتهم.",
+      question: "ما هو روتين التفكير المرئي الذي يشجع الطلاب على ذكر الملاحظات المباشرة، وتشكيل التفسيرات، وطرح التساؤلات؟",
+      correctId: "v1",
+      options: ["v1", "v3", "t1", "v6"]
+    }
+  },
+  {
+    en: {
+      title: "Classroom Challenge #3: Breaking Down Heavy Research Topics",
+      situation: "A high school biology teacher has a long 12-page research chapter on Ecosystem Dynamics. Instead of lecturing, he wants small groups to master specific sections and teach each other.",
+      question: "Which collaborative teaching strategy accomplishes this 'expert teaching peer' goal?",
+      correctId: "t2",
+      options: ["t2", "t6", "v4", "t8"]
+    },
+    ar: {
+      title: "تحدي صفي #3: تقسيم موضوعات البحث المعقدة",
+      situation: "يريد معلم الأحياء تدريس فصل طويل من 12 صفحة حول النظم البيئية. بدلاً من الإلقاء، يفضل أن تتخصص كل مجموعة في جزء لتصبح خبيرة فيه وتدرّسه للآخرين.",
+      question: "ما هي الاستراتيجية التعاونية التي تحقق هدف 'مجموعات الخبراء وتبادل التدريس'؟",
+      correctId: "t2",
+      options: ["t2", "t6", "v4", "t8"]
+    }
+  },
+  {
+    en: {
+      title: "Classroom Challenge #4: Science Argumentation & Scientific Proof",
+      situation: "Students conducted a lab experiment testing water boiling points. The teacher asks them to formulate an answer, back it up with data from the lab, and explain the underlying chemical principles.",
+      question: "Which structured framework directly supports this scientific writing objective?",
+      correctId: "v3",
+      options: ["v3", "v5", "t4", "v2"]
+    },
+    ar: {
+      title: "تحدي صفي #4: الحجاج العلمي والتأكيد بالدليل",
+      situation: "أجرى الطلاب تجربة مخبرية لقياس درجة غليان الماء. طلب المعلم منهم تقديم إجابة محددة، تدعيمها بأرقام التجربة، وشرح السبب العلمي.",
+      question: "ما هو الإطار المنهجي الذي يدعم مباشرة هذا الهدف في الكتابة العلمية والحجاج؟",
+      correctId: "v3",
+      options: ["v3", "v5", "t4", "v2"]
+    }
+  },
+  {
+    en: {
+      title: "Classroom Challenge #5: Evaluating a Controversial Proposal",
+      situation: "A class is deciding whether their school should ban single-use plastic bottles. The teacher wants students to explore benefits, drawbacks, and intriguing possibilities before taking a vote.",
+      question: "Which thinking tool helps evaluate positives, negatives, and novel angles objectively?",
+      correctId: "v6",
+      options: ["v6", "v4", "t1", "v8"]
+    },
+    ar: {
+      title: "تحدي صفي #5: تقييم مقترح جدلي متوازن",
+      situation: "يناقش الصف قرار حظر استخدام الزجاجات البلاستيكية في المدرسة. يريد المعلم أن يستكشف الطلاب الإيجابيات والسلبيات والأفكار اللامعة قبل التصويت.",
+      question: "ما أداة التفكير التي تساعد على فحص الإيجابيات والسلبيات والجوانب المثيرة بشكل متوازن؟",
+      correctId: "v6",
+      options: ["v6", "v4", "t1", "v8"]
+    }
+  }
+];
+
+const lessonPlanStepsData = {
+  en: [
+    "Start with clear, measurable learning objectives aligned with the curriculum.",
+    "Activate prior knowledge with a purposeful warm-up or hook.",
+    "Sequence learning from modelling to guided practice to independent application.",
+    "Choose teaching and thinking strategies that match the objective, not just the activity.",
+    "Plan differentiation: support, core task, and extension challenge.",
+    "Embed formative assessment during the lesson, not only at the end.",
+    "Use meaningful resources, technology, and collaboration where they add value.",
+    "End with closure, reflection, and a quick check that the objective was achieved."
+  ],
+  ar: [
+    "ابدأ بأهداف تعلم واضحة وقابلة للقياس ومرتبطة بالمنهج.",
+    "فعّل المعرفة السابقة من خلال تمهيد هادف أو نشاط جذب انتباه.",
+    "رتّب التعلم من النمذجة إلى الممارسة الموجهة ثم التطبيق المستقل.",
+    "اختر استراتيجية التدريس والتفكير بما يخدم الهدف، وليس لمجرد التنوع.",
+    "خطط للتمايز: مسار دعم، مهمة أساسية، وتحدٍ إضافي.",
+    "ادمج التقويم التكويني أثناء الدرس وليس في نهايته فقط.",
+    "استخدم الموارد والتكنولوجيا والتعاون عندما تضيف قيمة حقيقية.",
+    "اختم بغلق وتأمل وفحص سريع للتأكد من تحقق هدف الدرس."
+  ]
+};
+
+const i18nDict = {
+  en: {
+    headerTagline: "The Interactive Strategy Master Challenge",
+    m1Title: "Strategy Match", m1Sub: "Untimed Match",
+    m2Title: "Category Match", m2Sub: "Sorting Challenge",
+    m3Title: "Classroom Cases", m3Sub: "Simulations",
+    m4Title: "Lesson Planner", m4Sub: "Step Sequence",
+    m5Title: "Strategy Deck", m5Sub: "Study Hub",
+    labelScore: "Score:", labelStreak: "Streak:", labelProgress: "Progress:", labelReset: "Reset Round",
+    labelXpProgress: "XP Level Progress", labelBadgesTitle: "Unlocked Badges & Achievements",
+    teachingTag: "Teaching Strategy", thinkingTag: "Visible Thinking",
+    whichStrategy: "Which strategy matches this classroom description?",
+    clickCategory: "Classify this strategy into the correct category:",
+    dropTeachingTitle: "🏫 Teaching Strategies", dropTeachingSub: "Collaborative routines",
+    dropThinkingTitle: "🧠 Visible Thinking Routines", dropThinkingSub: "Observable thinking tools",
+    plannerTitle: "Mastering the Essential Lesson Plan Sequence",
+    plannerSub: "Reorder the 8 steps into proper chronological pedagogical sequence:",
+    btnCheckOrder: "Check Sequence Order",
+    searchPlaceholder: "Search strategies by title or keyword...",
+    filterAll: "All (16)", filterTeach: "Teaching (8)", filterThink: "Thinking (8)",
+    lvl1: "Novice Teacher", lvl2: "Practicing Educator", lvl3: "Pedagogy Specialist", lvl4: "Master Pedagogue",
+    correctMsg: "✨ Excellent Match! +20 Points", wrongMsg: "❌ Incorrect Match. Review the description below:",
+    scenarioCorrect: "🎯 Spot on! Perfect strategy selection! +30 XP",
+    scenarioWrong: "💡 Review the prompt carefully. Here is the correct match:",
+    perfectPlanner: "🎉 Perfect Lesson Plan Sequence! +100 Points & XP Bonus!",
+    imperfectPlanner: "🧩 Some steps are out of order. Adjust the numbers below:",
+    victoryTitle: "Challenge Completed!",
+    victorySubtitle: "Great job! You have completed all items in this set.",
+    playAgain: "Play Again",
+    nextMode: "Next Challenge Mode",
+    speechUnsupported: "Speech synthesis is not supported on this browser.",
+    levelPrefix: "Level",
+    scenarioProgress: "Scenario",
+    ofText: "of",
+    caseStudySim: "Case Study Simulation",
+    caseStudyTag: "Case Study",
+    listenBtn: "Listen",
+    pointsText: "Points",
+    accuracyText: "Accuracy Rate",
+    categoryCorrect: "✨ Correct!",
+    categoryWrong: "❌ Incorrect!",
+    categoryWrongTryAgain: "❌ Incorrect! Try again.",
+    teachingCategoryName: "Teaching Strategy",
+    thinkingCategoryName: "Visible Thinking Routine",
+    teachingCategoryDesc: "It focuses on active collaboration and group learning.",
+    thinkingCategoryDesc: "It focuses on structuring observations, inquiry, and metacognition.",
+    hintBtn: "💡 Need a hint?",
+    hintTeaching: "Hint: This strategy organizes student grouping, peer interaction, or classroom movement.",
+    hintThinking: "Hint: This routine guides how students observe, analyze, or reflect on their thinking.",
+    btnShowAnswer: "Show Answer & Rationale",
+    plannerRationaleTitle: "Pedagogical Rationale for this Sequence",
+    plannerRationaleIntro: "This sequence follows proven instructional design frameworks (Backward Design & Gradual Release of Responsibility):",
+    stepExplanations: [
+      "1. Objectives First: Define target learning outcomes before planning activities (Backward Design).",
+      "2. Hook & Prior Knowledge: Prepare cognitive schema so new information links to existing concepts.",
+      "3. Gradual Release (I Do, We Do, You Do): Move systematically from modeling to independent practice.",
+      "4. Alignment of Strategies: Select teaching and thinking tools based directly on learning goals.",
+      "5. Differentiation: Tailor tasks to support struggling learners and challenge advanced students.",
+      "6. Formative Assessment: Check understanding continuously to catch misconceptions early.",
+      "7. Value-Add Technology: Integrate tech and group work only where they enhance learning.",
+      "8. Closure & Metacognition: Consolidate working memory into long-term learning at lesson end."
+    ]
+  },
+  ar: {
+    headerTagline: "تحدي خبير استراتيجيات التدريس والتفكير",
+    m1Title: "مطابقة الاستراتيجية", m1Sub: "مطابقة بدون وقت",
+    m2Title: "مطابقة التصنيف", m2Sub: "تحدي الفرز",
+    m3Title: "حالات صفية", m3Sub: "محاكاة واقعية",
+    m4Title: "تخطيط الدرس", m4Sub: "ترتيب الخطوات",
+    m5Title: "بطاقات الاستراتيجيات", m5Sub: "المكتبة التفاعلية",
+    labelScore: "النقاط:", labelStreak: "التتابع:", labelProgress: "التقدم:", labelReset: "إعادة الجولة",
+    labelXpProgress: "تقدم المستوى XP", labelBadgesTitle: "الأوسمة والإنجازات المحققة",
+    teachingTag: "استراتيجية تدريس", thinkingTag: "تفكير مرئي",
+    whichStrategy: "أي استراتيجية تطابق هذا الوصف الصفي؟",
+    clickCategory: "صنّف هذه الاستراتيجية في القسم الصحيح:",
+    dropTeachingTitle: "🏫 استراتيجيات التدريس", dropTeachingSub: "روينات تعاونية متمركزة حول المتعلم",
+    dropThinkingTitle: "🧠 استراتيجيات التفكير المرئي", dropThinkingSub: "روتينات تجعل التفكير واضحاً",
+    plannerTitle: "إتقان تسلسل خطة الدرس النموذجية",
+    plannerSub: "أعد ترتيب الخطوات الثمانية حسب التسلسل التربوي الصحيح:",
+    btnCheckOrder: "التحقق من الترتيب الصحيح",
+    searchPlaceholder: "ابحث عن استراتيجية بالاسم أو الكلمة المفتاحية...",
+    filterAll: "الكل (16)", filterTeach: "التدريس (8)", filterThink: "التفكير (8)",
+    lvl1: "معلم مبتدئ", lvl2: "ممارس متمكن", lvl3: "أخصائي طرق تدريس", lvl4: "خبير التربية والتعليم",
+    correctMsg: "✨ مطابقة ممتازة! +20 نقطة", wrongMsg: "❌ مطابقة غير صحيحة. راجع الوصف أدناه:",
+    scenarioCorrect: "🎯 ممتاز! اختيار استراتيجية مثالي لهذا الموقف! +30 XP",
+    scenarioWrong: "💡 راجع الموقف الصفي بتمعن. الإجابة الصحيحة هي:",
+    perfectPlanner: "🎉 خطة درس متقنة 100%! +100 نقطة ومكافأة XP!",
+    imperfectPlanner: "🧩 بعض الخطوات ليست في مكانها الصحيح. راجع الأرقام المحددة!",
+    victoryTitle: "تهانينا! اكتمل التحدي بنجاح!",
+    victorySubtitle: "عمل أستاذي متقن! لقد أتممت جميع البطاقات في هذه المجموعه.",
+    playAgain: "إعادة التحدي",
+    nextMode: "التحدي التالي",
+    speechUnsupported: "خاصية القراءة الصوتية غير مدعومة في متصفحك.",
+    levelPrefix: "المستوى",
+    scenarioProgress: "الحالة",
+    ofText: "من",
+    caseStudySim: "محاكاة حالة صفيّة",
+    caseStudyTag: "دراسة حالة",
+    listenBtn: "استمع",
+    pointsText: "نقاط",
+    accuracyText: "نسبة الدقة",
+    categoryCorrect: "✨ إجابة صحيحة!",
+    categoryWrong: "❌ إجابة خاطئة!",
+    categoryWrongTryAgain: "❌ إجابة خاطئة! حاول مرة أخرى.",
+    teachingCategoryName: "استراتيجية تدريس",
+    thinkingCategoryName: "روتين تفكير مرئي",
+    teachingCategoryDesc: "تركز هذه الاستراتيجية على التعلم التعاوني وتفاعل الطلاب والتنقل الصفي.",
+    thinkingCategoryDesc: "يركز هذا الروتين على تنظيم الملاحظة والاستقصاء والتفكير التأملي.",
+    hintBtn: "💡 تحتاج إلى تلميح؟",
+    hintTeaching: "تلميح: تنظم هذه الاستراتيجية التفاعل بين المجموعات والأقران والنشاط الصفي.",
+    hintThinking: "تلميح: يوجه هذا الروتين كيف يلاحظ الطلاب، ويحللون، ويتأملون في تفكيرهم.",
+    btnShowAnswer: "إظهار الترتيب والتفسير التربوي",
+    plannerRationaleTitle: "الأساس التربوي لتسلسل خطوات الدرس",
+    plannerRationaleIntro: "يعتمد هذا التسلسل الزمني على أطر التصميم التعليمي المثبتة (التصميم العكسي والتدرج في نقل المسؤولية):",
+    stepExplanations: [
+      "1. الأهداف أولاً: تحديد مخرجات التعلم المستهدفة قبل تخطيط الأنشطة (التصميم العكسي).",
+      "2. التمهيد وربط الخبرات السابقة: تهيئة البنية المعرفية لربط المعلومات الجديدة بالسابقة.",
+      "3. التدرج في نقل المسؤولية: الانتقال المنظم من النمذجة إلى الممارسة الموجهة ثم المستقلة.",
+      "4. مواءمة الاستراتيجيات: اختيار طرق التدريس والتفكير بما يخدم عمق المعرفة المطلوب.",
+      "5. التمايز والتفريد: مراعاة الفروق الفردية بتوفير الدعم للمتعثرين والتحدي للموهوبين.",
+      "6. التقويم التكويني المستمر: متابعة الفهم أولاً بأول لمعالجة التصورات الخاطئة في حينها.",
+      "7. التكنولوجيا والوسائل المضافة: دمج الأدوات التفاعلية فقط عندما تضيف قيمة حقيقية.",
+      "8. الغلق والتأمل الذاتي: تثبيت المفاهيم في الذاكرة طويلة المدى وفحص تحقق أهداف الدرس."
+    ]
+  }
+};
+
+let currentLang = 'en';
+let currentMode = 'speed'; // 'speed', 'sort', 'scenario', 'planner', 'deck'
+let score = 0;
+let streak = 0;
+let xp = 0;
+let level = 1;
+let currentPlannerState = [];
+let unlockedBadges = new Set(['b1']);
+
+// Deck Queues to prevent repeating questions
+let activeQueue = [];
+let queueIndex = 0;
+let correctInRound = 0;
+let totalInRound = 0;
+let categoryAttempted = false;
+
+const badgesConfig = [
+  { id: 'b1', icon: '🌱', en: 'First Steps', ar: 'الخطوة الأولى', descEn: 'Joined the Edulixa Quest', descAr: 'الانضمام لتحدي إدوليكسا' },
+  { id: 'b2', icon: '🔥', en: 'On Fire!', ar: 'تتابع مشتعل', descEn: 'Reached a 5x streak', descAr: 'تحقيق تتابع إجابات 5 مرات' },
+  { id: 'b3', icon: '⚡', en: 'Master Strategist', ar: 'خبير المطابقة', descEn: 'Scored over 150 points', descAr: 'تخطي 150 نقطة' },
+  { id: 'b4', icon: '🧩', en: 'Master Planner', ar: 'مخطط بارع', descEn: 'Completed 100% Lesson Plan', descAr: 'إكمال خطة الدرس بنسبة 100%' },
+  { id: 'b5', icon: '🎓', en: 'Pedagogy Specialist', ar: 'خبير التربية', descEn: 'Reached Level 3 Specialist', descAr: 'الوصول لمستوى أخصائي' }
+];
+
+window.onload = function() {
+  renderBadges();
+  updateHUD();
+  selectMode('speed');
+  initParticles();
+};
+
+function toggleLanguage() {
+  currentLang = currentLang === 'en' ? 'ar' : 'en';
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+  document.getElementById('langToggleBtn').textContent = currentLang === 'en' ? 'العربية' : 'English';
+  
+  // Refresh UI strings
+  const dict = i18nDict[currentLang];
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (dict[key]) el.textContent = dict[key];
+  });
+  
+  document.getElementById('headerTagline').textContent = dict.headerTagline;
+  document.getElementById('labelScore').textContent = dict.labelScore;
+  document.getElementById('labelStreak').textContent = dict.labelStreak;
+  document.getElementById('labelProgress').textContent = dict.labelProgress;
+  document.getElementById('labelReset').textContent = dict.labelReset;
+  document.getElementById('labelXpProgress').textContent = dict.labelXpProgress;
+  document.getElementById('labelBadgesTitle').textContent = dict.labelBadgesTitle;
+  document.getElementById('footerTagline').textContent = dict.footerTagline;
+  document.getElementById('footerSub').textContent = dict.footerSub;
+
+  updateLevelTitle();
+  renderBadges();
+  renderCurrentMode();
+}
+
+function updateHUD() {
+  document.getElementById('hudScore').textContent = score;
+  document.getElementById('hudStreak').textContent = streak + 'x';
+  document.getElementById('hudProgress').textContent = `${queueIndex} / ${totalInRound}`;
+  
+  // XP & Level calculations
+  const xpPercent = Math.min(100, Math.floor((xp % 100)));
+  document.getElementById('hudXpBar').style.width = xpPercent + '%';
+  document.getElementById('hudXpText').textContent = `${xp % 100} / 100 XP`;
+
+  // Check level up
+  const newLevel = Math.floor(xp / 100) + 1;
+  if (newLevel > level) {
+    level = newLevel;
+    playSound('victory');
+    triggerConfetti();
+    if (level >= 3) unlockBadge('b5');
+  }
+  updateLevelTitle();
+
+  // Badges check
+  if (streak >= 5) unlockBadge('b2');
+  if (score >= 150) unlockBadge('b3');
+}
+
+function updateLevelTitle() {
+  const dict = i18nDict[currentLang];
+  let titleKey = 'lvl1';
+  if (level === 2) titleKey = 'lvl2';
+  else if (level === 3) titleKey = 'lvl3';
+  else if (level >= 4) titleKey = 'lvl4';
+
+  document.getElementById('levelTitle').textContent = `${dict.levelPrefix} ${level}`;
+  document.getElementById('levelName').textContent = dict[titleKey];
+}
+
+function unlockBadge(id) {
+  if (!unlockedBadges.has(id)) {
+    unlockedBadges.add(id);
+    renderBadges();
+    playSound('correct');
+  }
+}
+
+function renderBadges() {
+  const container = document.getElementById('badgesList');
+  container.innerHTML = badgesConfig.map(b => {
+    const isUnlocked = unlockedBadges.has(b.id);
+    const name = currentLang === 'ar' ? b.ar : b.en;
+    const desc = currentLang === 'ar' ? b.descAr : b.descEn;
+    return `
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${isUnlocked ? 'bg-amber-50 border-amber-300 text-amber-900 shadow-sm' : 'bg-gray-100 border-gray-200 text-gray-400 opacity-60'}" title="${desc}">
+        <span class="text-base">${b.icon}</span>
+        <span>${name}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function resetCurrentGame() {
+  playSound('click');
+  queueIndex = 0;
+  correctInRound = 0;
+  setupModeQueue();
+  updateHUD();
+  renderCurrentMode();
+}
+
+function selectMode(modeKey) {
+  playSound('click');
+  currentMode = modeKey;
+  
+  // Highlight Tab Buttons
+  document.querySelectorAll('.modeTab').forEach(tab => {
+    tab.classList.remove('active', 'border-brand-primary', 'text-brand-primary');
+    tab.classList.add('border-gray-200', 'text-gray-600');
+  });
+  
+  const activeTab = document.getElementById(`tab-${modeKey}`);
+  if (activeTab) {
+    activeTab.classList.add('active', 'border-brand-primary', 'text-brand-primary');
+    activeTab.classList.remove('border-gray-200', 'text-gray-600');
+  }
+
+  queueIndex = 0;
+  correctInRound = 0;
+  setupModeQueue();
+  renderCurrentMode();
+}
+
+function setupModeQueue() {
+  if (currentMode === 'speed' || currentMode === 'sort') {
+    const all = [
+      ...strategyData.teaching.map(s => ({...s, category: 'teaching'})),
+      ...strategyData.thinking.map(s => ({...s, category: 'thinking'}))
+    ];
+    activeQueue = [...all].sort(() => 0.5 - Math.random());
+    totalInRound = activeQueue.length;
+  } else if (currentMode === 'scenario') {
+    activeQueue = [...scenarioData].sort(() => 0.5 - Math.random());
+    totalInRound = activeQueue.length;
+  } else if (currentMode === 'planner') {
+    activeQueue = [lessonPlanStepsData];
+    totalInRound = 1;
+  } else {
+    activeQueue = [];
+    totalInRound = 0;
+  }
+}
+
+function renderCurrentMode() {
+  const arena = document.getElementById('mainArena');
+  arena.innerHTML = '';
+  updateHUD();
+
+  if (currentMode === 'speed') {
+    renderSpeedMatch(arena);
+  } else if (currentMode === 'sort') {
+    renderCategoryBlitz(arena);
+  } else if (currentMode === 'scenario') {
+    renderScenarios(arena);
+  } else if (currentMode === 'planner') {
+    renderPlannerMode(arena);
+  } else if (currentMode === 'deck') {
+    renderStrategyDeck(arena);
+  }
+}
+
+function renderSpeedMatch(arena) {
+  if (queueIndex >= activeQueue.length) {
+    triggerVictoryCelebration();
+    return;
+  }
+
+  const target = activeQueue[queueIndex];
+  const isTeach = target.category === 'teaching';
+
+  const allStrategies = [...strategyData.teaching, ...strategyData.thinking];
+  const distractors = allStrategies.filter(s => s.id !== target.id)
+                                   .sort(() => 0.5 - Math.random())
+                                   .slice(0, 3);
+  const options = [target, ...distractors].sort(() => 0.5 - Math.random());
+  
+  const dict = i18nDict[currentLang];
+
+  arena.innerHTML = `
+    <div class="animate-pop max-w-2xl mx-auto w-full flex flex-col gap-6">
+      <div class="bg-brand-mint border-l-4 ${currentLang==='ar'?'border-r-4 border-l-0':''} border-brand-coral p-5 rounded-2xl shadow-sm">
+        <div class="flex items-center gap-2 text-xs font-black uppercase text-brand-primary mb-2">
+          <span class="bg-white px-2.5 py-0.5 rounded-full shadow-xs border border-emerald-200">${isTeach ? dict.teachingTag : dict.thinkingTag}</span>
+          <span class="text-gray-400">|</span>
+          <span class="text-gray-500">${dict.labelProgress} ${queueIndex + 1} / ${totalInRound}</span>
+        </div>
+        <h3 class="text-xl font-bold text-brand-dark mb-1">${dict.whichStrategy}</h3>
+        <p class="text-base text-brand-ink/90 italic font-medium leading-relaxed">
+          “${target[currentLang].desc}”
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="speedOptionsGrid">
+        ${options.map(opt => `
+          <button onclick="checkSpeedAnswer(this, '${opt.id}', '${target.id}')" class="optionBtn bg-white border-2 border-gray-200 hover:border-brand-primary hover:bg-emerald-50/50 text-brand-ink font-bold p-4 rounded-2xl transition flex items-center gap-3 text-left ${currentLang==='ar'?'text-right':''}">
+            <span class="text-2xl">${opt.icon}</span>
+            <span class="text-sm font-extrabold flex-1">${opt[currentLang].title}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      <div id="speedFeedback" class="text-center font-extrabold text-sm py-3 px-4 rounded-2xl hidden"></div>
+    </div>
+  `;
+}
+
+function checkSpeedAnswer(btn, selectedId, correctId) {
+  document.querySelectorAll('#speedOptionsGrid button').forEach(b => b.disabled = true);
+  const fb = document.getElementById('speedFeedback');
+  fb.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800');
+
+  if (selectedId === correctId) {
+    btn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-500');
+    playSound('correct');
+    score += 20 + (streak * 5);
+    streak++;
+    xp += 15;
+    correctInRound++;
+    fb.classList.add('bg-emerald-100', 'text-emerald-800');
+    fb.textContent = i18nDict[currentLang].correctMsg;
+  } else {
+    btn.classList.add('bg-rose-500', 'text-white', 'border-rose-500');
+    playSound('wrong');
+    streak = 0;
+    fb.classList.add('bg-rose-100', 'text-rose-800');
+    fb.textContent = i18nDict[currentLang].wrongMsg;
+  }
+
+  queueIndex++;
+  updateHUD();
+  setTimeout(() => {
+    renderCurrentMode();
+  }, 1400);
+}
+
+function renderCategoryBlitz(arena) {
+  if (queueIndex >= activeQueue.length) {
+    triggerVictoryCelebration();
+    return;
+  }
+
+  const item = activeQueue[queueIndex];
+  const dict = i18nDict[currentLang];
+
+  arena.innerHTML = `
+    <div class="animate-pop max-w-2xl mx-auto w-full flex flex-col gap-5 items-center">
+      <div class="text-xs font-bold text-gray-500 tracking-wider">
+        ${dict.labelProgress} <span class="text-brand-primary font-extrabold">${queueIndex + 1} / ${totalInRound}</span> — ${dict.clickCategory}
+      </div>
+
+      <!-- Active Flashcard -->
+      <div class="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-brand-coral/40 p-6 rounded-3xl shadow-lg text-center max-w-md w-full relative">
+        <div class="text-4xl mb-3">${item.icon}</div>
+        <h3 class="text-2xl font-black text-brand-dark mb-2">${item[currentLang].title}</h3>
+        <p class="text-sm text-gray-700 font-medium leading-relaxed mb-3">${item[currentLang].desc}</p>
+        
+        <!-- Hint Trigger -->
+        <button onclick="showCategoryHint('${item.category}')" class="text-xs bg-amber-200/60 hover:bg-amber-200 text-amber-900 px-3 py-1 rounded-full font-bold transition inline-flex items-center gap-1">
+          <span>${dict.hintBtn}</span>
+        </button>
+        <div id="categoryHintBox" class="mt-3 p-2.5 rounded-xl bg-amber-100/80 border border-amber-300 text-xs font-bold text-amber-950 hidden animate-pop"></div>
+      </div>
+
+      <!-- Category Buckets -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full" id="sortBucketsGrid">
+        <button onclick="checkCategoryAnswer(this, 'teaching', '${item.category}')" class="group bg-emerald-50/70 border-2 border-dashed border-emerald-300 hover:border-brand-primary hover:bg-emerald-100/80 p-5 rounded-2xl transition flex flex-col items-center text-center">
+          <span class="text-3xl mb-1 group-hover:scale-110 transition-transform">🏫</span>
+          <span class="font-black text-base text-brand-primary">${dict.dropTeachingTitle}</span>
+          <span class="text-xs text-emerald-800/70 font-medium">${dict.dropTeachingSub}</span>
+        </button>
+
+        <button onclick="checkCategoryAnswer(this, 'thinking', '${item.category}')" class="group bg-indigo-50/70 border-2 border-dashed border-indigo-300 hover:border-indigo-600 hover:bg-indigo-100/80 p-5 rounded-2xl transition flex flex-col items-center text-center">
+          <span class="text-3xl mb-1 group-hover:scale-110 transition-transform">🧠</span>
+          <span class="font-black text-base text-indigo-900">${dict.dropThinkingTitle}</span>
+          <span class="text-xs text-indigo-800/70 font-medium">${dict.dropThinkingSub}</span>
+        </button>
+      </div>
+
+      <!-- Feedback Banner -->
+      <div id="sortFeedback" class="w-full text-center font-extrabold text-xs sm:text-sm py-3 px-4 rounded-2xl hidden"></div>
+    </div>
+  `;
+}
+
+function showCategoryHint(category) {
+  playSound('click');
+  const hintBox = document.getElementById('categoryHintBox');
+  if (!hintBox) return;
+  const dict = i18nDict[currentLang];
+  hintBox.textContent = category === 'thinking' ? dict.hintThinking : dict.hintTeaching;
+  hintBox.classList.remove('hidden');
+}
+
+function checkCategoryAnswer(btnEl, selectedCategory, correctCategory) {
+  const fb = document.getElementById('sortFeedback');
+  fb.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800');
+
+  const dict = i18nDict[currentLang];
+  const isCorrect = (selectedCategory === correctCategory);
+  const correctName = correctCategory === 'teaching' ? dict.teachingCategoryName : dict.thinkingCategoryName;
+  const correctDesc = correctCategory === 'teaching' ? dict.teachingCategoryDesc : dict.thinkingCategoryDesc;
+
+  if (isCorrect) {
+    const buckets = document.querySelectorAll('#sortBucketsGrid button');
+    buckets.forEach(b => b.disabled = true);
+
+    if (btnEl) btnEl.classList.add('border-emerald-500', 'bg-emerald-200/80');
+    playSound('correct');
+    
+    if (!categoryAttempted) {
+      score += 15 + (streak * 3);
+      streak++;
+      xp += 10;
+      correctInRound++;
+    } else {
+      score += 5;
+      xp += 5;
+    }
+
+    fb.classList.add('bg-emerald-100', 'text-emerald-800');
+    fb.textContent = `${dict.categoryCorrect} ${correctName}! ${correctDesc}`;
+
+    queueIndex++;
+    categoryAttempted = false;
+    updateHUD();
+
+    setTimeout(() => {
+      renderCurrentMode();
+    }, 1600);
+  } else {
+    categoryAttempted = true;
+    if (btnEl) {
+      btnEl.classList.add('border-rose-500', 'bg-rose-200/80');
+      btnEl.disabled = true;
+    }
+    playSound('wrong');
+    streak = 0;
+    updateHUD();
+
+    fb.classList.add('bg-rose-100', 'text-rose-800');
+    fb.textContent = dict.categoryWrongTryAgain;
+  }
+}
+
+function renderScenarios(arena) {
+  if (queueIndex >= activeQueue.length) {
+    triggerVictoryCelebration();
+    return;
+  }
+
+  const scenario = activeQueue[queueIndex];
+  const dict = i18nDict[currentLang];
+  const sData = scenario[currentLang];
+
+  const allStrats = [...strategyData.teaching, ...strategyData.thinking];
+  const optionObjs = sData.options.map(id => allStrats.find(s => s.id === id)).filter(Boolean);
+
+  arena.innerHTML = `
+    <div class="animate-pop max-w-3xl mx-auto w-full flex flex-col gap-6">
+      
+      <!-- Progress Bar -->
+      <div class="flex items-center justify-between text-xs font-bold text-gray-500">
+        <span>${dict.scenarioProgress} ${queueIndex + 1} ${dict.ofText} ${totalInRound}</span>
+        <span>${dict.caseStudySim}</span>
+      </div>
+
+      <!-- Scenario Card -->
+      <div class="bg-slate-900 text-white p-6 rounded-3xl shadow-xl relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 text-8xl opacity-10 font-black">📖</div>
+        <span class="bg-brand-coral text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-full mb-3 inline-block tracking-wider">${dict.caseStudyTag}</span>
+        <h3 class="text-xl font-black text-amber-300 mb-2">${sData.title}</h3>
+        <p class="text-sm sm:text-base text-slate-200 font-medium leading-relaxed mb-4">${sData.situation}</p>
+        <div class="bg-white/10 border border-white/15 p-3.5 rounded-xl text-sm font-bold text-emerald-200">
+          ❓ ${sData.question}
+        </div>
+      </div>
+
+      <!-- Strategy Options -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="scenarioOptionsGrid">
+        ${optionObjs.map(s => `
+          <button onclick="checkScenarioAnswer(this, '${s.id}', '${sData.correctId}')" class="bg-white border-2 border-gray-200 hover:border-brand-primary hover:bg-emerald-50/50 p-4 rounded-2xl transition flex items-center gap-3 text-left ${currentLang==='ar'?'text-right':''}">
+            <span class="text-3xl">${s.icon}</span>
+            <div>
+              <div class="font-extrabold text-sm text-brand-dark">${s[currentLang].title}</div>
+              <div class="text-xs text-gray-500 font-medium line-clamp-2">${s[currentLang].desc}</div>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+
+      <div id="scenarioFeedback" class="p-4 rounded-2xl font-bold text-center text-sm hidden"></div>
+
+    </div>
+  `;
+}
+
+function checkScenarioAnswer(btn, selectedId, correctId) {
+  document.querySelectorAll('#scenarioOptionsGrid button').forEach(b => b.disabled = true);
+  const fb = document.getElementById('scenarioFeedback');
+  fb.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800');
+
+  if (selectedId === correctId) {
+    btn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-500');
+    playSound('correct');
+    score += 30;
+    streak++;
+    xp += 30;
+    correctInRound++;
+    fb.classList.add('bg-emerald-100', 'text-emerald-800');
+    fb.textContent = i18nDict[currentLang].scenarioCorrect;
+  } else {
+    btn.classList.add('bg-rose-500', 'text-white', 'border-rose-500');
+    playSound('wrong');
+    streak = 0;
+    fb.classList.add('bg-rose-100', 'text-rose-800');
+    fb.textContent = i18nDict[currentLang].scenarioWrong;
+  }
+
+  queueIndex++;
+  updateHUD();
+
+  setTimeout(() => {
+    renderCurrentMode();
+  }, 1800);
+}
+
+function renderPlannerMode(arena) {
+  const dict = i18nDict[currentLang];
+  const originalSteps = lessonPlanStepsData[currentLang];
+
+  if (currentPlannerState.length === 0) {
+    currentPlannerState = originalSteps.map((text, origIdx) => ({ text, origIdx }))
+                                      .sort(() => 0.5 - Math.random());
+  }
+
+  arena.innerHTML = `
+    <div class="animate-pop max-w-3xl mx-auto w-full flex flex-col gap-4">
+      <div>
+        <h3 class="text-xl font-black text-brand-dark">${dict.plannerTitle}</h3>
+        <p class="text-xs text-gray-500 font-semibold">${dict.plannerSub}</p>
+      </div>
+
+      <div class="flex flex-col gap-2" id="plannerStepsList">
+        ${currentPlannerState.map((step, idx) => `
+          <div class="bg-gray-50 border border-gray-200 hover:border-brand-primary p-3 rounded-xl flex items-center justify-between gap-3 text-xs sm:text-sm font-bold text-brand-ink transition">
+            <div class="flex items-center gap-3 flex-1">
+              <span class="w-6 h-6 rounded-full bg-brand-primary text-white text-xs font-black flex items-center justify-center shrink-0">${idx + 1}</span>
+              <span>${step.text}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="movePlannerStep(${idx}, -1)" ${idx === 0 ? 'disabled class="opacity-30"' : 'class="hover:bg-gray-200 p-1.5 rounded-lg"'}>⬆️</button>
+              <button onclick="movePlannerStep(${idx}, 1)" ${idx === currentPlannerState.length - 1 ? 'disabled class="opacity-30"' : 'class="hover:bg-gray-200 p-1.5 rounded-lg"'}>⬇️</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 self-center mt-2">
+        <button onclick="verifyPlannerSequence()" class="bg-brand-coral hover:bg-rose-600 text-white font-extrabold py-3 px-5 rounded-2xl shadow-lg transition flex items-center gap-2 text-xs sm:text-sm">
+          <span>📋</span> <span>${dict.btnCheckOrder}</span>
+        </button>
+        <button onclick="revealPlannerAnswer()" class="bg-brand-primary hover:bg-brand-teal text-white font-extrabold py-3 px-5 rounded-2xl shadow-lg transition flex items-center gap-2 text-xs sm:text-sm">
+          <span>💡</span> <span>${dict.btnShowAnswer}</span>
+        </button>
+      </div>
+
+      <div id="plannerFeedback" class="p-4 rounded-2xl font-bold text-center text-sm hidden"></div>
+      <div id="plannerRationaleBox" class="bg-emerald-50 border border-emerald-200 p-5 rounded-2xl hidden animate-pop text-left ${currentLang==='ar'?'text-right':''}"></div>
+    </div>
+  `;
+}
+
+function movePlannerStep(fromIdx, dir) {
+  playSound('click');
+  const toIdx = fromIdx + dir;
+  const temp = currentPlannerState[fromIdx];
+  currentPlannerState[fromIdx] = currentPlannerState[toIdx];
+  currentPlannerState[toIdx] = temp;
+  renderPlannerMode(document.getElementById('mainArena'));
+}
+
+function verifyPlannerSequence() {
+  const isPerfect = currentPlannerState.every((item, idx) => item.origIdx === idx);
+  const fb = document.getElementById('plannerFeedback');
+  fb.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-amber-100', 'text-amber-800');
+
+  if (isPerfect) {
+    score += 100;
+    xp += 50;
+    correctInRound = 1;
+    unlockBadge('b4');
+    renderRationaleBox();
+    triggerVictoryCelebration();
+  } else {
+    playSound('wrong');
+    fb.classList.add('bg-amber-100', 'text-amber-800');
+    fb.textContent = i18nDict[currentLang].imperfectPlanner;
+  }
+
+  updateHUD();
+}
+
+function revealPlannerAnswer() {
+  playSound('click');
+  const originalSteps = lessonPlanStepsData[currentLang];
+  currentPlannerState = originalSteps.map((text, origIdx) => ({ text, origIdx }));
+  
+  renderPlannerMode(document.getElementById('mainArena'));
+  renderRationaleBox();
+
+  const fb = document.getElementById('plannerFeedback');
+  fb.classList.remove('hidden', 'bg-amber-100', 'text-amber-800');
+  fb.classList.add('bg-emerald-100', 'text-emerald-800');
+  fb.textContent = currentLang === 'ar' ? '✨ تم إظهار الترتيب النموذجي والشرح التربوي أدناه:' : '✨ Displayed the model sequence & pedagogical rationale below:';
+}
+
+function renderRationaleBox() {
+  const box = document.getElementById('plannerRationaleBox');
+  if (!box) return;
+  const dict = i18nDict[currentLang];
+
+  box.innerHTML = `
+    <h4 class="text-base font-black text-brand-dark mb-1 flex items-center gap-2">
+      <span>🎓</span> <span>${dict.plannerRationaleTitle}</span>
+    </h4>
+    <p class="text-xs text-emerald-900 font-semibold mb-3 leading-relaxed">${dict.plannerRationaleIntro}</p>
+    <div class="grid grid-cols-1 gap-2">
+      ${dict.stepExplanations.map(exp => `
+        <div class="bg-white/80 p-2.5 rounded-xl border border-emerald-200/60 text-xs font-bold text-brand-ink flex items-start gap-2">
+          <span class="text-emerald-600 font-black shrink-0">✔</span>
+          <span>${exp}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  box.classList.remove('hidden');
+}
+
+let deckFilter = 'all';
+let deckSearch = '';
+
+function renderStrategyDeck(arena) {
+  const dict = i18nDict[currentLang];
+  
+  const allTeach = strategyData.teaching.map(s => ({...s, cat: 'teaching'}));
+  const allThink = strategyData.thinking.map(s => ({...s, cat: 'thinking'}));
+  let list = [...allTeach, ...allThink];
+
+  if (deckFilter === 'teaching') list = allTeach;
+  else if (deckFilter === 'thinking') list = allThink;
+
+  if (deckSearch.trim() !== '') {
+    const q = deckSearch.toLowerCase().trim();
+    list = list.filter(s => 
+      s[currentLang].title.toLowerCase().includes(q) || 
+      s[currentLang].desc.toLowerCase().includes(q)
+    );
+  }
+
+  arena.innerHTML = `
+    <div class="animate-pop max-w-4xl mx-auto w-full flex flex-col gap-6">
+      
+      <!-- Toolbar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-gray-50 p-4 rounded-2xl border border-gray-200">
+        <input type="text" id="deckSearchInput" value="${deckSearch}" oninput="handleDeckSearch(this.value)" placeholder="${dict.searchPlaceholder}" class="flex-1 min-w-[200px] bg-white border border-gray-300 rounded-xl px-4 py-2 text-xs sm:text-sm font-semibold outline-none focus:border-brand-primary">
+        
+        <div class="flex items-center gap-1.5 text-xs font-bold">
+          <button onclick="setDeckFilter('all')" class="px-3 py-1.5 rounded-xl border ${deckFilter==='all'?'bg-brand-primary text-white border-brand-primary':'bg-white text-gray-600 border-gray-200'}">${dict.filterAll}</button>
+          <button onclick="setDeckFilter('teaching')" class="px-3 py-1.5 rounded-xl border ${deckFilter==='teaching'?'bg-brand-primary text-white border-brand-primary':'bg-white text-gray-600 border-gray-200'}">${dict.filterTeach}</button>
+          <button onclick="setDeckFilter('thinking')" class="px-3 py-1.5 rounded-xl border ${deckFilter==='thinking'?'bg-brand-primary text-white border-brand-primary':'bg-white text-gray-600 border-gray-200'}">${dict.filterThink}</button>
+        </div>
+      </div>
+
+      <!-- Strategy Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[500px] overflow-y-auto pr-1">
+        ${list.map(s => `
+          <div class="bg-white border-2 border-gray-100 hover:border-brand-primary p-5 rounded-2xl shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-3xl">${s.icon}</span>
+                <span class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${s.cat==='teaching'?'bg-emerald-100 text-emerald-800':'bg-indigo-100 text-indigo-800'}">
+                  ${s.cat==='teaching'?dict.teachingTag:dict.thinkingTag}
+                </span>
+              </div>
+              <h4 class="text-base font-black text-brand-dark mb-1">${s[currentLang].title}</h4>
+              <p class="text-xs text-gray-600 font-medium leading-relaxed">${s[currentLang].desc}</p>
+            </div>
+            
+            <button onclick="speakText('${s[currentLang].title}. ${s[currentLang].desc}')" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-brand-primary font-bold py-1.5 px-3 rounded-xl transition flex items-center gap-1.5 self-start">
+              📢 <span>${dict.listenBtn}</span>
+            </button>
+          </div>
+        `).join('')}
+      </div>
+
+    </div>
+  `;
+}
+
+function handleDeckSearch(val) {
+  deckSearch = val;
+  renderStrategyDeck(document.getElementById('mainArena'));
+}
+
+function setDeckFilter(f) {
+  playSound('click');
+  deckFilter = f;
+  renderStrategyDeck(document.getElementById('mainArena'));
+}
+
+function speakText(text) {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = currentLang === 'ar' ? 'ar-SA' : 'en-US';
+    window.speechSynthesis.speak(utterance);
+  } else {
+    alert(i18nDict[currentLang].speechUnsupported);
+  }
+}
+
+function triggerVictoryCelebration() {
+  playSound('victory');
+  triggerConfetti(true);
+
+  const arena = document.getElementById('mainArena');
+  const dict = i18nDict[currentLang];
+  const accuracy = totalInRound > 0 ? Math.round((correctInRound / totalInRound) * 100) : 100;
+
+  // Determine next mode logic
+  const modeSequence = ['speed', 'sort', 'scenario', 'planner'];
+  const nextIdx = (modeSequence.indexOf(currentMode) + 1) % modeSequence.length;
+  const nextModeKey = modeSequence[nextIdx];
+
+  arena.innerHTML = `
+    <div class="animate-pop text-center max-w-lg mx-auto py-6 flex flex-col items-center">
+      <div class="text-7xl mb-3 animate-trophy cursor-pointer" onclick="triggerConfetti(true)" title="Click for more confetti!">🏆</div>
+      <span class="bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black uppercase px-3 py-1 rounded-full mb-3 inline-block">
+        ✨ ${dict.victoryTitle}
+      </span>
+      <h2 class="text-2xl sm:text-3xl font-black text-brand-dark mb-2">${dict.victorySubtitle}</h2>
+      
+      <!-- Stats Summary Box -->
+      <div class="grid grid-cols-2 gap-3 w-full bg-slate-50 border border-slate-200 p-4 rounded-2xl my-4 text-left ${currentLang==='ar'?'text-right':''}">
+        <div class="bg-white p-3 rounded-xl border border-gray-100 shadow-xs">
+          <div class="text-xs text-gray-500 font-bold mb-1">${dict.labelScore}</div>
+          <div class="text-xl font-black text-brand-primary">+${score} ${dict.pointsText}</div>
+        </div>
+        <div class="bg-white p-3 rounded-xl border border-gray-100 shadow-xs">
+          <div class="text-xs text-gray-500 font-bold mb-1">${dict.accuracyText}</div>
+          <div class="text-xl font-black text-emerald-600">${accuracy}%</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 mt-2">
+        <button onclick="triggerConfetti(true)" class="bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3 px-5 rounded-2xl shadow-md transition flex items-center gap-2 text-xs sm:text-sm">
+          🎉 <span>${currentLang === 'ar' ? 'إطلاق المفرقعات' : 'Blast Confetti'}</span>
+        </button>
+        <button onclick="resetCurrentGame()" class="bg-gray-100 hover:bg-gray-200 text-brand-dark font-extrabold py-3 px-5 rounded-2xl transition flex items-center gap-2 text-xs sm:text-sm">
+          🔄 <span>${dict.playAgain}</span>
+        </button>
+        <button onclick="selectMode('${nextModeKey}')" class="bg-brand-coral hover:bg-rose-600 text-white font-extrabold py-3 px-5 rounded-2xl shadow-lg transition flex items-center gap-2 text-xs sm:text-sm">
+          <span>🚀</span> <span>${dict.nextMode}</span>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+let particles = [];
+let animFrame = null;
+
+function initParticles() {
+  const canvas = document.getElementById('particleCanvas');
+  if (!canvas) return;
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+}
+
+function triggerConfetti(isGrandCelebration = false) {
+  const canvas = document.getElementById('particleCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const colors = ['#f0442f', '#0b5f52', '#f59e0b', '#2563eb', '#10b981', '#7c3aed', '#ec4899', '#06b6d4'];
+  const shapes = ['rect', 'circle', 'ribbon'];
+
+  function spawnBurst(originX, originY, count = 60, spreadX = 16) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: originX,
+        y: originY,
+        vx: (Math.random() - 0.5) * spreadX,
+        vy: -Math.random() * 16 - 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        size: Math.random() * 9 + 5,
+        rotation: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 12,
+        shape: shapes[Math.floor(Math.random() * shapes.length)],
+        life: Math.random() * 40 + 100,
+        maxLife: 140,
+        drag: 0.98
+      });
+    }
+  }
+
+  // Initial center burst
+  spawnBurst(canvas.width / 2, canvas.height * 0.5, 90, 20);
+
+  if (isGrandCelebration) {
+    // Multi-wave side and top bursts for grand victory
+    spawnBurst(canvas.width * 0.15, canvas.height * 0.7, 75, 22);
+    spawnBurst(canvas.width * 0.85, canvas.height * 0.7, 75, 22);
+
+    setTimeout(() => {
+      spawnBurst(canvas.width * 0.3, canvas.height * 0.4, 60, 18);
+      spawnBurst(canvas.width * 0.7, canvas.height * 0.4, 60, 18);
+    }, 250);
+
+    setTimeout(() => {
+      spawnBurst(canvas.width / 2, canvas.height * 0.3, 110, 25);
+    }, 500);
+  }
+
+  if (!animFrame) updateParticles(ctx, canvas);
+}
+
+function updateParticles(ctx, canvas) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  particles.forEach((p, index) => {
+    p.vx *= p.drag;
+    p.vy += 0.35; // Gravity
+    p.x += p.vx;
+    p.y += p.vy;
+    p.rotation += p.vRot;
+    p.life -= 1.2;
+
+    const alpha = Math.max(0, p.life / p.maxLife);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(p.x, p.y);
+    ctx.rotate((p.rotation * Math.PI) / 180);
+    ctx.fillStyle = p.color;
+
+    if (p.shape === 'circle') {
+      ctx.beginPath();
+      ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (p.shape === 'ribbon') {
+      ctx.fillRect(-p.size / 2, -p.size / 4, p.size * 1.5, p.size / 2);
+    } else {
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+    }
+
+    ctx.restore();
+
+    if (p.life <= 0 || p.y > canvas.height + 50) {
+      particles.splice(index, 1);
+    }
+  });
+
+  if (particles.length > 0) {
+    animFrame = requestAnimationFrame(() => updateParticles(ctx, canvas));
+  } else {
+    animFrame = null;
+  }
+}
+</script>
+</body>
+</html>
